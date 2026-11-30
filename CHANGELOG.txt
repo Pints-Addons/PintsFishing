@@ -1,5 +1,10 @@
 Pint's Fishing - Changelog
 
+v1.0.5
+- Your off-hand comes back: equipping a fishing pole remembers what was in your off-hand (shield, off-hand item or
+  second weapon), and it's equipped again as soon as a one-handed main hand replaces the pole. After a two-hander
+  nothing happens. (In a fight it waits until the fight ends.)
+
 v1.0.4
 - Fish tracker: "Caught at 286: 3 (about 6 more to 287)" under your Fishing skill - the catches at your current level
   and a guess at how many more until the next point. It starts from the usual rule of thumb (about one catch per 25
