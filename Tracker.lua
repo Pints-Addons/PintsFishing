@@ -42,6 +42,33 @@ local VIEWS = {
 local view = 1
 local db
 
+-- catches at your current Fishing level, and a guess at how many more until the next point. The guess: the usual Classic
+-- rule of thumb (about one catch per 25 points above 75 - so ~9 at 286), replaced by what you've really needed at nearby
+-- levels once a few are recorded.
+local function LevelState()
+	if not (db and db.chars and db.chars[CHAR]) then return end
+	local c = db.chars[CHAR]
+	local rank = Skill()
+	if not rank then return end
+	c.lvl = c.lvl or { rank = rank, n = 0 }
+	c.need = c.need or {}
+	if rank ~= c.lvl.rank then
+		if rank == c.lvl.rank + 1 and c.lvl.n > 0 then c.need[c.lvl.rank] = c.lvl.n end    -- (one point up: that's how many it took)
+		c.lvl = { rank = rank, n = 0 }
+	end
+	return c
+end
+local function Guess(c, rank)
+	local sum, cnt = 0, 0
+	for r, n in pairs(c.need or {}) do
+		if math.abs(r - rank) <= 10 then sum, cnt = sum + n, cnt + 1 end
+	end
+	if cnt >= 3 then return math.max(1, math.floor(sum / cnt + 0.5)), true end
+	if rank < 75 then return 1 end
+	return math.max(1, math.ceil((rank - 75) / 25))
+end
+
+
 ---------------------------------------------------------------- prices
 -- what a catch is worth: Pint's Auctions' latest auction price when it has one, else what a vendor pays
 local function Price(id)
@@ -252,6 +279,15 @@ function PF.DrawTracker()
 		local gained = (S.startSkill and rank > S.startSkill) and ("  |cff40ff40+" .. (rank - S.startSkill) .. "|r") or ""
 		local all = (bonus and bonus > 0) and ("  (|cff40ff40%d|r with buffs)"):format(rank + bonus) or ""
 		t[#t + 1] = ("Fishing: |cff40ff40%d|r/%d%s%s"):format(rank, max or 0, gained, all)
+		local c = LevelState()
+		if c and max and rank < max then
+			local need, seen = Guess(c, rank)
+			local left = need - c.lvl.n
+			t[#t + 1] = ("Caught at %d: %s  |cff9d9d9d(%s)|r"):format(rank, G:format(c.lvl.n),
+				left > 0 and ("about %d more to %d%s"):format(left, rank + 1, seen and "" or ", estimate") or ("%d any catch now"):format(rank + 1))
+		elseif c and max and rank >= max and max < 300 then
+			t[#t + 1] = "|cffff8040At the cap - train the next rank to keep going|r"
+		end
 	end
 	if S.started then t[#t + 1] = "Session time: " .. G:format(Clock(GetTime() - S.started)) end
 	local lure = PF.LureLeft()
@@ -492,6 +528,8 @@ function PF.OnCatch(got)
 	local mine = db.chars[CHAR].spots
 	mine[here] = mine[here] or { casts = 0, items = {} }
 	for _, sp in ipairs({ S.spots[here], mine[here] }) do sp.catches = (sp.catches or 0) + 1 end
+	local c = LevelState()
+	if c then c.lvl.n = c.lvl.n + 1 end
 	for _, g in ipairs(got) do
 		if g.id then
 			for _, sp in ipairs({ S.spots[here], mine[here] }) do
