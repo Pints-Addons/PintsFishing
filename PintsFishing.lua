@@ -140,6 +140,8 @@ local function Session(on)
 		for k, v in pairs(saved) do pcall(SetCVar, k, v) end
 		saved = nil
 		db.savedCVars = nil
+		-- (done fishing: your weapon goes back on - Swap.lua)
+		if PF.FishingDone then pcall(PF.FishingDone) end
 	end
 end
 local idleTimer

@@ -1,5 +1,11 @@
 Pint's Fishing - Changelog
 
+v1.0.6
+- Fishing without a pole on ("Must have a Fishing Pole equipped"): the pole you last fished with goes on (or any pole in
+  your bags), in a fight or not - press Fishing again to cast.
+- Done fishing (when the music and ambience come back): the weapon you had on before the pole goes back on, and your
+  off-hand after it.
+
 v1.0.5
 - Your off-hand comes back: equipping a fishing pole remembers what was in your off-hand (shield, off-hand item or
   second weapon), and it's equipped again as soon as a one-handed main hand replaces the pole. After a two-hander
