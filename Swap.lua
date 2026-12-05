@@ -39,7 +39,8 @@ local lastOff                       -- what the off-hand slot held the last time
 local hadPole
 local pending                       -- the off-hand to put back once a fight ends
 local function PutBack(link)
-	-- (weapons can be changed in a fight, unlike armour)
+	-- (WoW Forever blocks an add-on changing gear in a fight: kept for when it ends)
+	if InCombatLockdown() then pending = link; return end
 	pending = nil
 	if GetInventoryItemLink("player", 17) then return end            -- (something's already there)
 	if not InBags(link) then return end                               -- (sold, banked, mailed - nothing to do)
@@ -94,6 +95,8 @@ local function PoleBack()
 		end
 	end
 	if not bag then print("|cffd4a017Pint's|r Fishing: no fishing pole in your bags."); return end
+	-- (WoW Forever blocks an add-on changing your gear in a fight)
+	if InCombatLockdown() then print("|cffd4a017Pint's|r Fishing: can't put your pole on in a fight - try again after."); return end
 	pcall(Equip, link, 16)
 	local name = link:match("%[(.-)%]")
 	print(("|cffd4a017Pint's|r Fishing: %s on - cast again."):format(name or "your fishing pole"))
@@ -111,6 +114,7 @@ function PF.FishingDone()
 	-- so it's tried again once you're in)
 	PF.db.wantMain = PF.db.wantMain or {}
 	PF.db.wantMain[CHAR] = true
+	if InCombatLockdown() then return end      -- (blocked in a fight on WoW Forever: done when it ends)
 	pcall(Equip, link, 16)
 	C_Timer.After(1.5, function()
 		if IsPole(GetInventoryItemLink("player", 16)) then return end      -- (still the pole: tried again after the next load)
@@ -138,6 +142,7 @@ f:SetScript("OnEvent", function(_, e, slot, msg)
 		if not hadPole then lastOff = GetInventoryItemLink("player", 17) end
 	elseif e == "PLAYER_REGEN_ENABLED" then
 		if pending then PutBack(pending) end
+		if PF.db and PF.db.wantMain and PF.db.wantMain[CHAR] then C_Timer.After(0.5, PF.FishingDone) end
 		if pendingDone then C_Timer.After(0.5, PF.FishingDone) end
 	elseif slot == 16 or slot == 17 then
 		Check()

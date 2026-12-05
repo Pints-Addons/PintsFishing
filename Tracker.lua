@@ -219,7 +219,9 @@ local G = "|cff40ff40%s|r"
 -- bags goes on the pole. (A secure button of its own: using an item on your pole needs one.)
 local LURES = { { 6533, 100 }, { 7307, 75 }, { 6532, 75 }, { 6811, 50 }, { 6530, 50 }, { 6529, 25 } }   -- id, bonus; best first
 local lb = CreateFrame("Button", "PintsFishingLure", UIParent, "SecureActionButtonTemplate")
-lb:SetSize(36, 36); lb:RegisterForClicks("AnyUp"); lb:Hide()
+-- (both the press and the release, with the action on the release: on WoW Forever a secure button only acts on the half
+-- the game's "cast on key down" setting picks, so with up-only the click did nothing)
+lb:SetSize(36, 36); lb:RegisterForClicks("AnyUp", "AnyDown"); lb:SetAttribute("useOnKeyDown", false); lb:Hide()
 lb.icon = lb:CreateTexture(nil, "ARTWORK"); lb.icon:SetAllPoints()
 lb:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
 lb.glow = lb:CreateTexture(nil, "OVERLAY"); lb.glow:SetTexture("Interface\\Buttons\\UI-ActionButton-Border"); lb.glow:SetBlendMode("ADD")

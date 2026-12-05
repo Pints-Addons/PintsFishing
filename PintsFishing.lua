@@ -70,9 +70,13 @@ local function MacroKeys()
 	-- other bar add-ons' buttons (Pint's Bars and the like): any action button holding the macro, by its click binding
 	local f = EnumerateFrames()
 	while f do
-		if not f:IsForbidden() and f.GetAttribute and f:GetName() then
+		-- (every call on someone else's frame in a pcall: WoW Forever has frames that refuse even GetName, though
+		-- IsForbidden says they're fine)
+		local okF, forb = pcall(f.IsForbidden, f)
+		local okN, nm = pcall(f.GetName, f)
+		if okF and not forb and okN and type(nm) == "string" and not (issecretvalue and issecretvalue(nm)) and f.GetAttribute then
 			local ok, a = pcall(f.GetAttribute, f, "action")
-			if ok and type(a) == "number" and slots[a] then Add("CLICK " .. f:GetName() .. ":LeftButton") end
+			if ok and type(a) == "number" and slots[a] then Add("CLICK " .. nm .. ":LeftButton") end
 		end
 		f = EnumerateFrames(f)
 	end

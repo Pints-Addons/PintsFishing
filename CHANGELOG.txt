@@ -1,5 +1,13 @@
 Pint's Fishing - Changelog
 
+v1.0.7
+- WoW Forever: clicking the lure icon on the fish tracker puts the lure on your pole again (the click did nothing there -
+  the game only let the button act on the half of the click its "cast on key down" setting picks).
+- WoW Forever: no more "action blocked" error when you try to fish in a fight with no pole on - it says it can't
+  swap gear in a fight instead of trying.
+- WoW Forever: no more "forbidden object" error when your key bindings or action bars change - looking through
+  other add-ons' bar buttons for the fishing macro skips the frames the game won't let it read.
+
 v1.0.6
 - Fishing without a pole on ("Must have a Fishing Pole equipped"): the pole you last fished with goes on (or any pole in
   your bags), in a fight or not - press Fishing again to cast.
