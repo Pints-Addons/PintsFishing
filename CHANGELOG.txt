@@ -1,5 +1,9 @@
 Pint's Fishing - Changelog
 
+v1.0.9
+- A /reload (or a quick relog) no longer resets the session - casts, catches, missed, fish counts and session time
+  carry on if you're back on the same character within 10 minutes (the minutes away aren't counted).
+
 v1.0.8
 - World map: under "(Fishing 210-300)" a second line gives the zone's recommended levels - "(Level 51-58)",
   red while the zone is above you, yellow at your level, green once you're past it, grey well past it.

@@ -595,3 +595,25 @@ function PF.ToggleTracker()
 end
 -- /pfish tracker reset: start the session over
 function PF.ResetSession() S = { spots = {}, last = 0 }; PF.DrawTracker() end
+
+-- a /reload (or a quick relog) keeps the session: saved as the game logs out, picked up again if this character is back
+-- within 10 minutes (the session time leaves out the minutes away)
+do
+	local rf = CreateFrame("Frame")
+	rf:RegisterEvent("PLAYER_LOGOUT"); rf:RegisterEvent("PLAYER_LOGIN")
+	rf:SetScript("OnEvent", function(_, e)
+		PintsFishingDB = PintsFishingDB or {}
+		local me = UnitGUID("player") or CHAR
+		if e == "PLAYER_LOGOUT" then
+			PintsFishingDB.resume = S.started and { who = me, at = time(), spots = S.spots, startSkill = S.startSkill,
+				ran = GetTime() - S.started, idle = GetTime() - (S.last or 0) } or nil
+		else
+			local r = PintsFishingDB.resume; PintsFishingDB.resume = nil
+			if type(r) == "table" and r.who == me and time() - (r.at or 0) < 600 and type(r.spots) == "table" then
+				local now = GetTime()
+				S = { spots = r.spots, startSkill = r.startSkill, started = now - (r.ran or 0), last = now - (r.idle or 0) }
+				if PF.DrawTracker then C_Timer.After(1, function() pcall(PF.DrawTracker) end) end
+			end
+		end
+	end)
+end
