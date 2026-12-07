@@ -53,13 +53,16 @@ function PF.IsOurs(slot, mi)
 	local kind, id = GetActionInfo(slot)
 	if kind ~= "macro" then return false end
 	if id == mi then return true end
+	local m2 = GetMacroIndexByName and GetMacroIndexByName("PintsFishLure")
+	if m2 and m2 > 0 and id == m2 then return true end
 	local t = GetActionText and GetActionText(slot)
-	return t == MACRO
+	return t == MACRO or t == "PintsFishLure"
 end
 local function MacroKeys()
 	local out = {}
 	local mi = GetMacroIndexByName and GetMacroIndexByName(MACRO)
-	if not mi or mi == 0 then return out end
+	local m2 = GetMacroIndexByName and GetMacroIndexByName("PintsFishLure")
+	if (not mi or mi == 0) and (not m2 or m2 == 0) then return out end
 	local slots = {}
 	for slot = 1, 180 do if PF.IsOurs(slot, mi) then slots[slot] = true end end
 	if not next(slots) then return out end
@@ -82,23 +85,67 @@ local function MacroKeys()
 	end
 	return out
 end
-function PF.MakeMacro()
-	if InCombatLockdown() then Print("not in a fight."); return end
-	-- (it casts Fishing itself - a /click of our button did nothing from a bar on WoW Forever - and not while the line
-	-- is out, so a click can't recast and lose the bobber; the hooking is done by its key)
-	local body = "#showtooltip " .. FISHING .. "\n/cast [nochanneling:" .. FISHING .. "] " .. FISHING
-	local mi = GetMacroIndexByName(MACRO)
-	if mi == 0 then
-		local nG = GetNumMacros()
-		if nG >= (MAX_ACCOUNT_MACROS or 120) then Print("your account macros are full - delete one first."); return end
-		mi = CreateMacro(MACRO, "INV_Misc_Fish_02", body, nil)
-	else
-		EditMacro(mi, MACRO, "INV_Misc_Fish_02", body)
+-- Two macros (holding a modifier got mixed up with key bindings): "PintsFishing" (a fish) only casts; "PintsFishLure"
+-- (a lure) puts the best lure in your bags on the pole first when it has none, then casts like the other.
+local MACRO_LURE = "PintsFishLure"
+local function LureIcon()
+	local id = (PF.BestLure and PF.BestLure()) or 6533
+	local get = (C_Item and C_Item.GetItemIconByID) or GetItemIcon
+	return (get and get(id)) or "INV_Misc_Orb_03"
+end
+local function CastBody(tip) return (tip and ("#showtooltip " .. FISHING .. "\n") or "") .. "/cast [nochanneling:" .. FISHING .. "] " .. FISHING end
+function PF.MacroBody() return CastBody(true) end
+function PF.LureMacroBody()
+	local lure = PF.BestLure and PF.BestLure()
+	if lure and PF.LureLeft and PF.LureLeft() == false then
+		local nc = "nochanneling:" .. FISHING
+		return "#showtooltip item:" .. lure .. "\n/use [" .. nc .. "] item:" .. lure .. "\n/use [" .. nc .. "] 16"
 	end
+	return CastBody(false)   -- (no #showtooltip: the button keeps its lure picture)
+end
+local function Make(name, icon, body)
+	local mi = GetMacroIndexByName(name)
+	if mi == 0 then
+		if GetNumMacros() >= (MAX_ACCOUNT_MACROS or 120) then Print("your account macros are full - delete one first."); return end
+		mi = CreateMacro(name, icon, body, nil)
+	else
+		EditMacro(mi, name, icon, body)
+	end
+	return mi
+end
+function PF.MakeMacro(which)
+	if InCombatLockdown() then Print("not in a fight."); return end
+	-- (they cast Fishing themselves - a /click of our button did nothing from a bar on WoW Forever - and not while the
+	-- line is out, so a click can't recast and lose the bobber; the hooking is done by their keys)
+	local fish = Make(MACRO, "INV_Misc_Fish_02", PF.MacroBody())
+	local lure = Make(MACRO_LURE, LureIcon(), PF.LureMacroBody())
+	local mi = (which == "lure") and lure or fish
 	if mi and mi > 0 then
 		PickupMacro(mi)
-		Print("drag the macro onto any action bar button - its key (or mouse button) then casts and hooks.")
+		Print(((which == "lure") and "the lure macro" or "the fishing macro") .. " is on your cursor - drag it onto an action bar button; its key then casts and hooks. "
+			.. "Both are in your macros (Esc > Macros, General): PintsFishing (fish) just casts, PintsFishLure (lure) puts a lure on first when the pole has none. /pfish macro lure picks up the lure one.")
 	end
+end
+function PF.UpdateMacro()
+	if InCombatLockdown() or not GetMacroIndexByName then return end
+	local mi = GetMacroIndexByName(MACRO_LURE)
+	if not mi or mi == 0 then return end
+	local _, _, body = GetMacroInfo(mi)
+	local want = PF.LureMacroBody()
+	if body and body:gsub("%s+$", "") ~= want then EditMacro(mi, MACRO_LURE, LureIcon(), want) end
+end
+do
+	local w = CreateFrame("Frame")
+	for _, e in ipairs({ "UNIT_INVENTORY_CHANGED", "PLAYER_EQUIPMENT_CHANGED", "BAG_UPDATE_DELAYED", "PLAYER_REGEN_ENABLED", "PLAYER_ENTERING_WORLD" }) do pcall(w.RegisterEvent, w, e) end
+	local pend
+	w:SetScript("OnEvent", function(_, e, unit)
+		if e == "UNIT_INVENTORY_CHANGED" and unit ~= "player" then return end
+		if pend then return end
+		pend = true
+		C_Timer.After(0.4, function() pend = nil; pcall(PF.UpdateMacro) end)
+	end)
+	-- (a lure running out: looked at every few seconds while the pole's in hand)
+	C_Timer.NewTicker(5, function() if PF.HasPole and PF.HasPole() then pcall(PF.UpdateMacro) end end)
 end
 
 local lastSig
@@ -131,7 +178,18 @@ local saved
 local SOFT = { SoftTargetInteract = "3", SoftTargetIconGameObject = "1", SoftTargetInteractArc = "2", SoftTargetInteractRange = "40" }
 -- (music and ambience down only: turning sound effects up made other anglers' splashes as loud as yours)
 local LOUD = { Sound_MusicVolume = "0", Sound_AmbienceVolume = "0" }
-local function Session(on)
+-- (the game won't let add-ons change these settings in a fight: then it waits until the fight's over)
+local cvarWait = CreateFrame("Frame")
+local Session
+cvarWait:SetScript("OnEvent", function(self)
+	self:UnregisterEvent("PLAYER_REGEN_ENABLED")
+	if self.want ~= nil then local w = self.want; self.want = nil; Session(w) end
+end)
+function Session(on)
+	if InCombatLockdown() then
+		cvarWait.want = on; cvarWait:RegisterEvent("PLAYER_REGEN_ENABLED")
+		return
+	end
 	if on then
 		if saved then return end
 		saved = {}
@@ -241,8 +299,8 @@ ev:SetScript("OnEvent", function(_, e, a1)
 	elseif e == "PLAYER_LOGIN" and GetMacroIndexByName and GetMacroIndexByName(MACRO) > 0 and not InCombatLockdown() then
 		local mi = GetMacroIndexByName(MACRO)
 		local _, _, body = GetMacroInfo(mi)
-		if body and body:find("/click PintsFishingCast", 1, true) then
-			EditMacro(mi, MACRO, "INV_Misc_Fish_02", "#showtooltip " .. FISHING .. "\n/cast [nochanneling:" .. FISHING .. "] " .. FISHING)
+		if body and (body:find("/click PintsFishingCast", 1, true) or body:find("/use", 1, true)) then   -- (an old version's body)
+			EditMacro(mi, MACRO, "INV_Misc_Fish_02", PF.MacroBody())
 		end
 		C_Timer.After(0.3, function() SetMode(Fishing() and "hook" or "cast") end)
 	elseif e == "PLAYER_LOGIN" or e == "UPDATE_BINDINGS" or e == "ACTIONBAR_SLOT_CHANGED" or e == "UPDATE_MACROS" then
@@ -331,7 +389,7 @@ SLASH_PINTSFISHING2 = "/pintsfishing"
 SlashCmdList.PINTSFISHING = function(msg)
 	if (msg or ""):lower():match("minimap") and PF.ToggleMinimap then PF.ToggleMinimap(); return end
 	if (msg or ""):lower():match("panel") and PF.TogglePanel then PF.TogglePanel(); return end
-	if (msg or ""):lower():match("macro") then PF.MakeMacro(); return end
+	if (msg or ""):lower():match("macro") then PF.MakeMacro((msg:lower():match("lure")) and "lure" or nil); return end
 	if (msg or ""):lower():match("where") and PF.ToggleWhere then PF.ToggleWhere((msg:lower():match("gold") and "gold") or "skill"); return end
 	if (msg or ""):lower():match("cook") and PF.ToggleCook then PF.ToggleCook(); return end
 	if (msg or ""):lower():match("reset") and PF.ResetSession then PF.ResetSession(); Print("session tracker started over."); return end

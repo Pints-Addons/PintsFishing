@@ -232,6 +232,7 @@ local function BestLure()
 	local count = (C_Item and C_Item.GetItemCount) or GetItemCount
 	for _, l in ipairs(LURES) do if count(l[1]) > 0 then return l[1], l[2] end end
 end
+PF.BestLure = BestLure
 function PF.PlaceLureButton(lure)
 	if InCombatLockdown() then return end
 	local want = f:IsShown() and (lure == false or (lure and lure < 60))
@@ -259,7 +260,7 @@ function PF.DrawTracker()
 	if not f:IsShown() then return end
 	local lifeL, sessL, here, onlyHere = Sources()
 	local lc, lk, lItems, lById = Sum(lifeL)
-	local sc, sk, _, sById = Sum(sessL)
+	local sc, sk, sItems, sById = Sum(sessL)
 	title.t:SetText((onlyHere and here or "All waters") .. " |cffffd100v|r")
 	sub:SetText(VIEWS[view][2]:format(ME))
 	local hours = S.started and math.max((GetTime() - S.started) / 3600, 1 / 60) or nil
@@ -267,12 +268,18 @@ function PF.DrawTracker()
 	local gold = goldLife and Worth(lById) or Worth(sById)
 	local t = {}
 	t[#t + 1] = "Total # casts: " .. G:format(lc)
-	t[#t + 1] = "Total fish caught: " .. G:format(lk) .. " (" .. G:format(Pct(lk, lc)) .. ")"
+	-- (the cast out right now hasn't missed - not counted until it's done; every view includes it)
+	local out = (PF.IsFishing and PF.IsFishing() and sc > sk) and 1 or 0
+	-- (every fish counts - a cast can bring up two or three; the % is the casts that brought something up)
+	t[#t + 1] = "Total fish caught: " .. G:format(math.max(lItems, lk)) .. " (" .. G:format(Pct(lk, lc - out)) .. ")"
 	t[#t + 1] = "Casts this session: " .. G:format(sc)
-	t[#t + 1] = "Catches this session: " .. G:format(sk) .. " (" .. G:format(Pct(sk, sc)) .. ")"
+	local done = sc - out
+	t[#t + 1] = "Catches this session: " .. G:format(math.max(sItems, sk)) .. " (" .. G:format(Pct(sk, done)) .. ")"
+	-- (fish brought up for each finished cast this session - more than 1 when casts bring up two or three)
+	t[#t + 1] = "Catch per cast: " .. G:format(done > 0 and ("%.2f"):format(math.max(sItems, sk) / done) or "-")
 	-- (a cast that brought nothing up: it got away, or the bobber timed out)
-	if sc > sk then t[#t + 1] = "Missed this session: |cffff8040" .. (sc - sk) .. "|r" end
-	t[#t + 1] = "Catches per hour: " .. G:format(hours and ("%.1f"):format(sk / hours) or "-")
+	if done > sk then t[#t + 1] = "Missed this session: |cffff8040" .. (done - sk) .. "|r" end
+	t[#t + 1] = "Catches per hour: " .. G:format(hours and ("%.1f"):format(math.max(sItems, sk) / hours) or "-")
 	t[#t + 1] = "Est. gold made: " .. Money(gold)
 	local goldRow = #t
 	t[#t + 1] = "Gold per hour: " .. (hours and Money(Worth(sById) / hours) or "-")

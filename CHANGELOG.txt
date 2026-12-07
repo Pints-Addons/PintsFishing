@@ -1,5 +1,26 @@
 Pint's Fishing - Changelog
 
+v1.0.8
+- World map: under "(Fishing 210-300)" a second line gives the zone's recommended levels - "(Level 51-58)",
+  red while the zone is above you, yellow at your level, green once you're past it, grey well past it.
+- Your Fishing level big on the screen, to read from across the room - "213 / 225", and under it your skill with
+  gear, lure and buffs ("305 = 230 + 75") - while a fishing pole is in your hands. Drag it anywhere;
+  /pfish big (on/off), /pfish big 120 (size), /pfish big always, /pfish big lock.
+- A banner across the top of the screen with a chime every 10 Fishing levels, and when you hit your cap (75, 150,
+  225 - says which rank to train - and 300). /pfish banners turns them off; /pfish big test shows one.
+- A quiet ding on every Fishing level in between (/pfish ding turns it off).
+- Two fishing macros (Get macro, or /pfish macro): PintsFishing, with a fish, just casts; PintsFishLure, with a lure,
+  puts the best lure in your bags on the pole first when it has none, then casts like the other (it changes over by
+  itself out of a fight). /pfish macro lure picks up the lure one. Both hook the fish with their key.
+- Tracker: every fish counts in "Catches this session", "Total fish caught" and catches per hour - a cast that brings
+  up two or three counted as one. The % beside them is still the share of casts that brought something up.
+- Tracker: the cast you have out right now no longer counts as missed (or against the catch % and the total fish %)
+  until it's done.
+- Tracker: "Catch per cast" under the session's catches - fish brought up for each finished cast (1.50 when every
+  other cast brings up two).
+- WoW Forever: no more "action blocked" when fishing starts or stops in a fight - the fishing sound and targeting
+  settings wait until the fight is over.
+
 v1.0.7
 - WoW Forever: clicking the lure icon on the fish tracker puts the lure on your pole again (the click did nothing there -
   the game only let the button act on the half of the click its "cast on key down" setting picks).
