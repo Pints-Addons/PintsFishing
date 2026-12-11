@@ -87,6 +87,15 @@ own.sub = own:CreateFontString(nil, "OVERLAY", "SubZoneTextFont" and _G.SubZoneT
 own.sub:SetPoint("TOP", own.name, "BOTTOM", 0, -2)
 own.lvl = own:CreateFontString(nil, "OVERLAY", "SubZoneTextFont" and _G.SubZoneTextFont and "SubZoneTextFont" or "GameFontHighlightLarge")
 own.lvl:SetPoint("TOP", own.sub, "BOTTOM", 0, -2)
+-- our two lines (fishing level, recommended levels): smaller than the zone's name and a little see-through, so they
+-- sit under it quietly
+local SMALL, SOFT = 0.75, 0.7
+local function Soften(fs)
+	local font, size, flags = fs:GetFont()
+	if font then fs:SetFont(font, math.max(9, math.floor((size or 14) * SMALL + 0.5)), flags) end
+	fs:SetAlpha(SOFT)
+end
+Soften(own.sub); Soften(own.lvl)
 own:Hide()
 
 local mine, mineLvl  -- our lines under the game's label (our own font strings, so the game never overwrites them)
@@ -105,6 +114,7 @@ watch:SetScript("OnUpdate", function(_, el)
 		mineLvl = l:CreateFontString(nil, "OVERLAY")
 		if font then mineLvl:SetFont(font, size or 14, flags) else mineLvl:SetFontObject("GameFontHighlightLarge") end
 		mineLvl:SetShadowColor(0, 0, 0, 1); mineLvl:SetShadowOffset(1, -1)
+		Soften(mine); Soften(mineLvl)
 	end
 	local shown = l and l:IsShown() and l.Name:IsShown() and l.Name:GetText()
 	if shown and shown ~= "" then

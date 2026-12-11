@@ -1,5 +1,9 @@
 Pint's Fishing - Changelog
 
+v1.0.10
+- World map: the fishing level and recommended levels under a zone's name are smaller (three-quarters size) and
+  softened to 70% opacity, so they sit quietly under the name.
+
 v1.0.9
 - A /reload (or a quick relog) no longer resets the session - casts, catches, missed, fish counts and session time
   carry on if you're back on the same character within 10 minutes (the minutes away aren't counted).
